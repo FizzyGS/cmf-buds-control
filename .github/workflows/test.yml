@@ -1,0 +1,32 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install, then install again on top
+        run: |
+          .\install.ps1
+          .\install.ps1
+      - name: The tray icon starts and stays running
+        run: |
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\CmfBudsControl\CmfBuds.exe" '001122334455 "Test Buds" /tray' -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { throw "closed by itself, exit code $($p.ExitCode)" }
+      - name: Uninstall
+        run: |
+          & "$env:LOCALAPPDATA\Programs\CmfBudsControl\install.ps1" -Uninstall
+          if (Test-Path "$env:LOCALAPPDATA\Programs\CmfBudsControl") { throw 'program folder left behind' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'CMF Buds Control')) { throw 'shortcuts left behind' }
+          if (Get-Process CmfBuds -ErrorAction SilentlyContinue) { throw 'still running' }
+      - name: One-line install from the web
+        if: ${{ !github.event.repository.private }}
+        run: |
+          powershell -NoProfile -Command "irm https://raw.githubusercontent.com/FizzyGS/cmf-buds-control/main/install.ps1 | iex"
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\CmfBudsControl\CmfBuds.exe")) { throw 'one-line install failed' }
