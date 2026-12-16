@@ -127,6 +127,7 @@ class BudsWindow : Form
     readonly Gauge[] gauges = { new Gauge("Left", false), new Gauge("Right", false), new Gauge("Case", true) };
     readonly List<Row> rows = new List<Row>();
     BudsInfo shown = new BudsInfo();
+    ContextMenu openMenu;
     bool showInfo, wantConnect, placed;
     Point grab;
 
@@ -186,7 +187,13 @@ class BudsWindow : Form
     {
         var row = AddRow(name, read);
         row.Kind = RowKind.Menu;
-        row.Click += (s, e) => { using (var m = menu()) m.Show(row, new Point(row.Width, row.Height), LeftRightAlignment.Left); Application.DoEvents(); };
+        // Windows delivers the choice after Show returns, so a menu is only thrown away when the next one opens
+        row.Click += (s, e) =>
+        {
+            if (openMenu != null) openMenu.Dispose();
+            openMenu = menu();
+            openMenu.Show(row, new Point(row.Width, row.Height), LeftRightAlignment.Left);
+        };
     }
 
     void AddSwitch(string name, Func<BudsInfo, string> read, Action<byte> set)
