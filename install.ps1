@@ -102,17 +102,17 @@ $chosen = @(Select-Headphones $found)
 Write-Host 'Installing CMF Buds Control...'
 Stop-Running
 New-Item -ItemType Directory -Force $Dir | Out-Null
-Copy-Item "$PSScriptRoot\app\*.cs", "$PSScriptRoot\install.ps1" $Dir -Force
+Copy-Item "$PSScriptRoot\app\*", "$PSScriptRoot\install.ps1" $Dir -Force
 # Built from the source here, so nobody has to trust a ready-made .exe
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$result = & $csc /nologo /target:winexe /optimize /codepage:65001 "/out:$Exe" "$Dir\CmfBuds.cs" "$Dir\BudsLink.cs" "$Dir\BudsWindow.cs" "$Dir\BudsSettings.cs" "$Dir\BudsTray.cs"
+$result = & $csc /nologo /target:winexe /optimize /codepage:65001 "/win32icon:$Dir\icon.ico" "/resource:$Dir\tray.png,tray.png" "/resource:$Dir\tray-low.png,tray-low.png" "/out:$Exe" "$Dir\CmfBuds.cs" "$Dir\BudsLink.cs" "$Dir\BudsWindow.cs" "$Dir\BudsSettings.cs" "$Dir\BudsTray.cs"
 if ($LASTEXITCODE) { throw "Could not build CmfBuds: $result" }
 
 # Running the installer again replaces the earlier choice
 Remove-Shortcuts
 New-Item -ItemType Directory -Force $menu | Out-Null
 foreach ($d in $chosen) {
-  foreach ($folder in $menu, $desktop) { Add-Shortcut $folder "$($d.Name)" $Exe "$($d.Address) `"$($d.Name)`"" "$env:SystemRoot\System32\bthprops.cpl,0" }
+  foreach ($folder in $menu, $desktop) { Add-Shortcut $folder "$($d.Name)" $Exe "$($d.Address) `"$($d.Name)`"" "$Dir\icon.ico,0" }
   Write-Host "  $($d.Name)"
 }
 Add-Shortcut $menu 'Uninstall' "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$Dir\install.ps1`" -Uninstall" "$env:SystemRoot\System32\shell32.dll,31"
